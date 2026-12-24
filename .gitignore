@@ -1,0 +1,8 @@
+node_modules/
+.DS_Store
+*.xlsx
+*.pptx
+*.pdf
+
+*.csv
+__pycache__/
