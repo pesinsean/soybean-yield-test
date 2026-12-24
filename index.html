@@ -382,8 +382,7 @@
         const $ = (i) => document.getElementById(i),
           R = RESULTS;
         let s = { y: 2012, t: 0 };
-        const set = () => (s.t ? R.next_year : R.new_year),
-          pc = (v) => Math.round(v) + '%';
+        const set = () => (s.t ? R.next_year : R.new_year);
         const frame = (e, l, r, t, b) => {
           const W = e.clientWidth,
             H = e.clientHeight;
