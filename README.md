@@ -50,7 +50,7 @@ The model used 4,716 yearly records from 907 counties, 2012 to 2017. The file ca
 - The warming test raises only the average temperature, not rain, soil moisture or air dryness.
 - Only a random forest was tested here.
 
-Sean Pesin first built soybean yield models for a Duke course on machine learning (ENV 514) in fall 2026. Afterward, Sean and Claude worked together on these tests. The course assignment isn't included.
+This started in a Duke course on machine learning (ENV 514) in fall 2026. Sean Pesin and Claude built it together. The course assignment isn't included.
 
 ## License
 
