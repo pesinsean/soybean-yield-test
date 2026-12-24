@@ -39,6 +39,8 @@ node tests/results.test.js
 
 The versions in `requirements.txt` are pinned and need Python 3.12 or newer. They were pinned after `results.json` was made, so rerunning `evaluate.py` on the original data could change its numbers slightly.
 
+CI also checks the JavaScript with ESLint. To do the same, run `npm ci` and then `npm run lint`.
+
 ## About the data
 
 The model used 4,716 yearly records from 907 counties, 2012 to 2017. The file came with a course and doesn't name its source, so it isn't included here. To run `evaluate.py` on your own data, make a CSV with the columns listed at the top of that file.
