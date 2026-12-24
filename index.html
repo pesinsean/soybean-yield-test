@@ -1,60 +1,515 @@
-<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Soybean model, tested on new years</title>
-<meta name="description" content="A machine learning model of U.S. soybean yields, tested on years and counties it has not seen.">
-<meta name="claude:search" content="Interactive test of a machine learning model that predicts U.S. soybean yields. Buttons hide one year from 2012 to 2017 and show how far the model misses compared with using each county's average. Lime green first screen with a bar chart by year.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&display=swap">
-<style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#10140a);--ink:light-dark(#1a2408,#eef3e2);--mut:light-dark(#55604a,#a9b49a);--line:light-dark(#d9dfcd,#2f3822);--hero:light-dark(#c5e152,#33430f);--model:light-dark(#2f6b1a,#b2df63);--avg:light-dark(#b4540a,#ffab6b);--sel:light-dark(#eff6d5,#1f2912)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Sora,system-ui,sans-serif;overflow-x:clip}
-.w{max-width:1200px;margin:auto;padding-inline:clamp(16px,4vw,48px)}h1,h2{font-weight:700;line-height:1.14;margin:0;text-wrap:balance;letter-spacing:-.02em}h1{font-size:clamp(30px,4.7vw,52px);max-width:17em}h2{font-size:clamp(23px,2.8vw,32px)}
-p{margin:0;max-width:64ch}a{color:inherit;text-underline-offset:3px}:focus-visible{outline:3px solid var(--avg);outline-offset:2px}
-header{background:var(--hero);padding-block:clamp(30px,5vw,54px)}.kick{font-weight:600;margin-bottom:14px}.sub{font-size:clamp(17px,1.8vw,20px);margin-top:16px}
-section{padding-block:clamp(40px,5.5vw,70px)}section+section{border-top:1px solid var(--line)}
-.g{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:clamp(28px,5vw,64px)}.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,5vw,64px)}.st{display:grid;gap:14px;align-content:start}ul{margin:0;padding-left:21px;display:grid;gap:10px;max-width:68ch}
-fieldset{border:0;margin:0;padding:0}legend{font-weight:600;padding:0;margin-bottom:8px}.ys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.tr{display:grid;gap:8px}
-button{font:600 16px Sora,system-ui,sans-serif;color:var(--ink);background:none;border:1.5px solid var(--mut);border-radius:8px;min-height:44px;padding:8px 12px;cursor:pointer;text-align:left}.ys button{text-align:center}button:hover:not(:disabled){border-color:var(--ink)}button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}button:disabled{opacity:.45;cursor:not-allowed}
-svg{display:block;width:100%}svg text{font:15px Sora,sans-serif;fill:var(--mut)}#yr{height:340px}#tests{height:300px}#warm{height:170px}
-.big{font-size:clamp(18px,2vw,22px);font-weight:600;line-height:1.35}.key{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:15px;margin-bottom:10px}.key span::before{content:"";display:inline-block;width:13px;height:13px;border-radius:3px;margin-right:8px;vertical-align:-1px;background:var(--c)}
-footer{background:light-dark(#1a2408,#090c05);color:#eef3e2;padding-block:40px}footer li,footer p{font-size:15px}
-@media(max-width:860px){.g,.two{grid-template-columns:minmax(0,1fr)}}
-</style></head><body>
-<header><div class="w"><p class="kick">Can weather predict a county's soybean harvest?</p><h1>This model missed by 11% on the usual test, but by 17% on a year it had never seen</h1>
-<p class="sub">On new years, it did no better than guessing each county's average. How you test a model decides how good it looks.</p></div></header>
-<main>
-<section><div class="w g"><div class="st"><h2>Hide a year from the model</h2><p>The model learns from the other years, then predicts the one you hide. The data covers 907 U.S. counties from 2012 to 2017.</p>
-<fieldset><legend>Year to hide</legend><div class="ys" id="ys"></div></fieldset>
-<fieldset><legend>What the model can learn from</legend><div class="tr"><button id="t0" type="button">All the other years</button><button id="t1" type="button">Only earlier years, like a real forecast</button></div></fieldset></div>
-<div class="st"><p class="big" id="say" aria-live="polite"></p><div><div class="key"><span style="--c:var(--model)">Model</span><span style="--c:var(--avg)">County's average</span></div><svg id="yr" role="img" aria-label="Bar chart: average miss in percent for each hidden year, model compared with county average"></svg></div></div></div></section>
-<section><div class="w g"><div class="st"><h2>Why the usual test looks better</h2><p>The usual test mixes all the records and hides a random 30%. The model still sees every year, so it learns that 2012 was bad and 2016 was good from the counties next door.</p><p>Hiding whole counties doesn't fix that. Only hiding a whole year does.</p></div>
-<div><div class="key"><span style="--c:var(--model)">Model</span><span style="--c:var(--avg)">Simple average</span></div><svg id="tests" role="img" aria-label="Bar chart: average miss on three tests. Random records: model 11%, average 18%. New counties: model 11%, average 17%. New year: model 17%, average 17%."></svg></div></div></section>
-<section><div class="w g"><div class="st"><h2>So don't use it to predict warming</h2><p>Six versions of the model, each missing one year, were asked what 1°C of warming would do to yields. One said a small loss. The others said a gain of 1% to 3%.</p><p>When leaving out one year can flip the answer, the model isn't ready for that question.</p></div>
-<svg id="warm" role="img" aria-label="Dot chart: change in yield from 1 degree of warming, by which year was left out, from a 0.6% loss to a 2.9% gain"></svg></div></section>
-<section><div class="w two"><div class="st"><h2>Where the model does help</h2><ul><li>Filling in a county with no record, in a year the model has already seen. It misses by about 11%, compared with 17% for the state's average.</li><li>Real forecasts, a little. Trained only on earlier years, it missed by 13%, compared with 15% for the county's average. But it guessed too low in all four years.</li></ul></div>
-<div class="st"><h2>What this leaves out</h2><ul><li>Six years is a short record, and one of them was a severe drought.</li><li>The model doesn't know about better seeds or farming methods, which can raise yields over time.</li><li>The warming test raises only the average temperature. Rain, soil moisture and dry air stay the same, which wouldn't happen in real life.</li><li>Only one type of model was tested here, a random forest.</li></ul></div></div></section>
-</main>
-<footer><div class="w two"><div class="st"><h2>About this project</h2><p>Sean Pesin first built soybean yield models for a Duke course on machine learning (ENV 514) in fall 2026. Afterward, Sean and Claude worked together on these tougher tests and this page. The course assignment isn't included.</p><p><a href="https://github.com/pesinsean/soybean-yield-test">Code and results on GitHub</a><br><a href="https://claude.ai/artifact/MwC8mziKsFpnYRso3mtHgP">Sean's energy portfolio</a></p></div>
-<div class="st"><h2>Data and method</h2><ul><li>4,716 county records with yield, soil moisture, rain, temperature, air dryness and fertilizer use. The file came with the course and doesn't name its source, so it isn't shared here.</li><li>The model is a random forest with 300 trees. The random test is an average of 10 runs.</li><li>A miss is the average gap between the predicted and real yield, as a share of the real yield.</li></ul></div></div></footer>
-<script src="results.js"></script>
-<script>{
-const $=i=>document.getElementById(i),R=RESULTS;let s={y:2012,t:0};
-const set=()=>s.t?R.next_year:R.new_year,pc=v=>Math.round(v)+'%';
-const frame=(e,l,r,t,b)=>{const W=e.clientWidth,H=e.clientHeight;e.setAttribute('viewBox',`0 0 ${W} ${H}`);return{W,H,l,r,t,b,w:W-l-r,h:H-t-b}};
-const bars=(e,items,mx,sel)=>{const f=frame(e,0,0,26,34);if(!f.W)return;let o=`<line x1="0" x2="${f.W}" y1="${f.H-f.b}" y2="${f.H-f.b}" style="stroke:var(--mut)"/>`;const g=f.w/items.length,bw=Math.min(54,g*.36);
-items.forEach((d,i)=>{const c=g*(i+.5);if(sel&&d.key===sel)o+=`<rect x="${g*i+2}" y="0" width="${g-4}" height="${f.H}" rx="8" style="fill:var(--sel)"/>`;
-[[d.m,'--model',-1],[d.a,'--avg',0]].forEach(([v,k,n])=>{if(v==null)return;const h=v/mx*f.h,x=c+n*(bw+2)+(n?0:2);o+=`<rect x="${x}" y="${f.H-f.b-h}" width="${bw}" height="${h}" rx="3" style="fill:var(${k})"/><text x="${x+bw/2}" y="${f.H-f.b-h-7}" text-anchor="middle" style="fill:var(--ink);${f.W<480?'font-size:13px':''}">${Math.round(v)}${f.W<480&&items.length>4?'':'%'}</text>`});
-if(d.m==null)o+=`<text x="${c}" y="${f.H-f.b-10}" text-anchor="middle">n/a</text>`;
-o+=`<text x="${c}" y="${f.H-10}" text-anchor="middle" style="fill:var(--ink);${sel&&d.key===sel?'font-weight:700':''}">${d.label}</text>`});e.innerHTML=o};
-const draw=()=>{const D=set();bars($('yr'),R.years.map(y=>({key:y,label:y,m:D[y]?.model.miss,a:D[y]?.simple.miss})),36,s.y);
-const small=$('tests').clientWidth<480;bars($('tests'),[['mixed',small?'Random':'Random records'],['new_county',small?'Counties':'New counties'],['new_year','New year']].map(([k,l])=>{const d=k==='new_year'?R[k].all:R[k];return{label:l,m:d.model.miss,a:d.simple.miss}}),20);
-const e=$('warm'),f=frame(e,16,16,0,0);if(f.W){const X=v=>f.l+(v+1.5)/5*f.w,y=100;let o=`<line x1="${f.l}" x2="${f.W-f.r}" y1="${y}" y2="${y}" style="stroke:var(--line);stroke-width:2"/><line x1="${X(0)}" x2="${X(0)}" y1="54" y2="${y+18}" style="stroke:var(--mut)"/><text x="${X(0)}" y="${y+40}" text-anchor="middle">no change</text><text x="${f.l}" y="${y+40}">loss</text><text x="${f.W-f.r}" y="${y+40}" text-anchor="end">gain</text>`;
-const v=Object.entries(R.warming).sort((a,b)=>a[1]-b[1]);v.forEach(([k,x],i)=>{o+=`<circle cx="${X(x)}" cy="${y}" r="9" style="fill:${x<0?'var(--avg)':'var(--model)'};stroke:var(--bg);stroke-width:2"/>`;if(i===0||i===v.length-1)o+=`<text x="${X(x)}" y="${y-22}" text-anchor="${i?'end':'middle'}" style="fill:var(--ink);font-weight:600">${(x>0?'+':'−')+Math.abs(x).toFixed(1)}%${f.W<480?'':', without '+k}</text>`});e.innerHTML=o}};
-const show=()=>{if(s.t&&!R.next_year[s.y])s.y=2014;for(const y of R.years){const b=$('y'+y);b.setAttribute('aria-pressed',y===s.y);b.disabled=!!s.t&&!R.next_year[y]}$('t0').setAttribute('aria-pressed',!s.t);$('t1').setAttribute('aria-pressed',!!s.t);
-const d=set()[s.y],m=Math.round(d.model.miss),a=Math.round(d.simple.miss),b=d.model.bias,why={2012:' It was a drought year, with about half the rain of the others.',2016:' It had the best average yield of the six years.'}[s.y]||'';
-$('say').textContent=`With ${s.y} hidden, the model missed by ${m}%. The county's average missed by ${a}%.${Math.abs(b)>=1.5?` Overall, the model guessed ${Math.round(Math.abs(b))}% too ${b>0?'high':'low'}.`:''}${why}`;draw();try{localStorage.setItem('soy1',JSON.stringify(s))}catch{}};
-for(const y of R.years){const b=document.createElement('button');b.type='button';b.id='y'+y;b.textContent=y;b.onclick=()=>{s.y=y;show()};$('ys').append(b)}
-$('t0').onclick=()=>{s.t=0;show()};$('t1').onclick=()=>{s.t=1;show()};
-const go=d=>{let x=d&&typeof d.y==='number'?d:null;if(!x)try{x=JSON.parse(localStorage.getItem('soy1'))}catch{}if(x&&R.years.includes(x.y))s={y:x.y,t:x.t?1:0};show()},h=window.claude?.hot;h?.snapshot?.(()=>s);h?.ready?h.ready(go):go(h?.data);
-const ro=new ResizeObserver(draw);ro.observe($('yr'));
-}</script></body></html>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Soybean model, tested on new years</title>
+    <meta
+      name="description"
+      content="A machine learning model of U.S. soybean yields, tested on years and counties it has not seen."
+    />
+    <meta
+      name="claude:search"
+      content="Interactive test of a machine learning model that predicts U.S. soybean yields. Buttons hide one year from 2012 to 2017 and show how far the model misses compared with using each county's average. Lime green first screen with a bar chart by year."
+    />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&display=swap"
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: light-dark(#fff, #10140a);
+        --ink: light-dark(#1a2408, #eef3e2);
+        --mut: light-dark(#55604a, #a9b49a);
+        --line: light-dark(#d9dfcd, #2f3822);
+        --hero: light-dark(#c5e152, #33430f);
+        --model: light-dark(#2f6b1a, #b2df63);
+        --avg: light-dark(#b4540a, #ffab6b);
+        --sel: light-dark(#eff6d5, #1f2912);
+      }
+      :root[data-theme='light'] {
+        color-scheme: light;
+      }
+      :root[data-theme='dark'] {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          16px/1.6 Sora,
+          system-ui,
+          sans-serif;
+        overflow-x: clip;
+      }
+      .w {
+        max-width: 1200px;
+        margin: auto;
+        padding-inline: clamp(16px, 4vw, 48px);
+      }
+      h1,
+      h2 {
+        font-weight: 700;
+        line-height: 1.14;
+        margin: 0;
+        text-wrap: balance;
+        letter-spacing: -0.02em;
+      }
+      h1 {
+        font-size: clamp(30px, 4.7vw, 52px);
+        max-width: 17em;
+      }
+      h2 {
+        font-size: clamp(23px, 2.8vw, 32px);
+      }
+      p {
+        margin: 0;
+        max-width: 64ch;
+      }
+      a {
+        color: inherit;
+        text-underline-offset: 3px;
+      }
+      :focus-visible {
+        outline: 3px solid var(--avg);
+        outline-offset: 2px;
+      }
+      header {
+        background: var(--hero);
+        padding-block: clamp(30px, 5vw, 54px);
+      }
+      .kick {
+        font-weight: 600;
+        margin-bottom: 14px;
+      }
+      .sub {
+        font-size: clamp(17px, 1.8vw, 20px);
+        margin-top: 16px;
+      }
+      section {
+        padding-block: clamp(40px, 5.5vw, 70px);
+      }
+      section + section {
+        border-top: 1px solid var(--line);
+      }
+      .g {
+        display: grid;
+        grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+        gap: clamp(28px, 5vw, 64px);
+      }
+      .two {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: clamp(28px, 5vw, 64px);
+      }
+      .st {
+        display: grid;
+        gap: 14px;
+        align-content: start;
+      }
+      ul {
+        margin: 0;
+        padding-left: 21px;
+        display: grid;
+        gap: 10px;
+        max-width: 68ch;
+      }
+      fieldset {
+        border: 0;
+        margin: 0;
+        padding: 0;
+      }
+      legend {
+        font-weight: 600;
+        padding: 0;
+        margin-bottom: 8px;
+      }
+      .ys {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .tr {
+        display: grid;
+        gap: 8px;
+      }
+      button {
+        font:
+          600 16px Sora,
+          system-ui,
+          sans-serif;
+        color: var(--ink);
+        background: none;
+        border: 1.5px solid var(--mut);
+        border-radius: 8px;
+        min-height: 44px;
+        padding: 8px 12px;
+        cursor: pointer;
+        text-align: left;
+      }
+      .ys button {
+        text-align: center;
+      }
+      button:hover:not(:disabled) {
+        border-color: var(--ink);
+      }
+      button[aria-pressed='true'] {
+        background: var(--ink);
+        color: var(--bg);
+        border-color: var(--ink);
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+      svg {
+        display: block;
+        width: 100%;
+      }
+      svg text {
+        font:
+          15px Sora,
+          sans-serif;
+        fill: var(--mut);
+      }
+      #yr {
+        height: 340px;
+      }
+      #tests {
+        height: 300px;
+      }
+      #warm {
+        height: 170px;
+      }
+      .big {
+        font-size: clamp(18px, 2vw, 22px);
+        font-weight: 600;
+        line-height: 1.35;
+      }
+      .key {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 20px;
+        font-size: 15px;
+        margin-bottom: 10px;
+      }
+      .key span::before {
+        content: '';
+        display: inline-block;
+        width: 13px;
+        height: 13px;
+        border-radius: 3px;
+        margin-right: 8px;
+        vertical-align: -1px;
+        background: var(--c);
+      }
+      footer {
+        background: light-dark(#1a2408, #090c05);
+        color: #eef3e2;
+        padding-block: 40px;
+      }
+      footer li,
+      footer p {
+        font-size: 15px;
+      }
+      @media (max-width: 860px) {
+        .g,
+        .two {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="w">
+        <p class="kick">Can weather predict a county's soybean harvest?</p>
+        <h1>This model missed by 11% on the usual test, but by 17% on a year it had never seen</h1>
+        <p class="sub">
+          On new years, it did no better than guessing each county's average. How you test a model decides how
+          good it looks.
+        </p>
+      </div>
+    </header>
+    <main>
+      <section>
+        <div class="w g">
+          <div class="st">
+            <h2>Hide a year from the model</h2>
+            <p>
+              The model learns from the other years, then predicts the one you hide. The data covers 907 U.S.
+              counties from 2012 to 2017.
+            </p>
+            <fieldset>
+              <legend>Year to hide</legend>
+              <div class="ys" id="ys"></div>
+            </fieldset>
+            <fieldset>
+              <legend>What the model can learn from</legend>
+              <div class="tr">
+                <button id="t0" type="button">All the other years</button
+                ><button id="t1" type="button">Only earlier years, like a real forecast</button>
+              </div>
+            </fieldset>
+          </div>
+          <div class="st">
+            <p class="big" id="say" aria-live="polite"></p>
+            <div>
+              <div class="key">
+                <span style="--c: var(--model)">Model</span
+                ><span style="--c: var(--avg)">County's average</span>
+              </div>
+              <svg
+                id="yr"
+                role="img"
+                aria-label="Bar chart: average miss in percent for each hidden year, model compared with county average"
+              ></svg>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section>
+        <div class="w g">
+          <div class="st">
+            <h2>Why the usual test looks better</h2>
+            <p>
+              The usual test mixes all the records and hides a random 30%. The model still sees every year, so
+              it learns that 2012 was bad and 2016 was good from the counties next door.
+            </p>
+            <p>Hiding whole counties doesn't fix that. Only hiding a whole year does.</p>
+          </div>
+          <div>
+            <div class="key">
+              <span style="--c: var(--model)">Model</span><span style="--c: var(--avg)">Simple average</span>
+            </div>
+            <svg
+              id="tests"
+              role="img"
+              aria-label="Bar chart: average miss on three tests. Random records: model 11%, average 18%. New counties: model 11%, average 17%. New year: model 17%, average 17%."
+            ></svg>
+          </div>
+        </div>
+      </section>
+      <section>
+        <div class="w g">
+          <div class="st">
+            <h2>So don't use it to predict warming</h2>
+            <p>
+              Six versions of the model, each missing one year, were asked what 1°C of warming would do to
+              yields. One said a small loss. The others said a gain of 1% to 3%.
+            </p>
+            <p>When leaving out one year can flip the answer, the model isn't ready for that question.</p>
+          </div>
+          <svg
+            id="warm"
+            role="img"
+            aria-label="Dot chart: change in yield from 1 degree of warming, by which year was left out, from a 0.6% loss to a 2.9% gain"
+          ></svg>
+        </div>
+      </section>
+      <section>
+        <div class="w two">
+          <div class="st">
+            <h2>Where the model does help</h2>
+            <ul>
+              <li>
+                Filling in a county with no record, in a year the model has already seen. It misses by about
+                11%, compared with 17% for the state's average.
+              </li>
+              <li>
+                Real forecasts, a little. Trained only on earlier years, it missed by 13%, compared with 15%
+                for the county's average. But it guessed too low in all four years.
+              </li>
+            </ul>
+          </div>
+          <div class="st">
+            <h2>What this leaves out</h2>
+            <ul>
+              <li>Six years is a short record, and one of them was a severe drought.</li>
+              <li>
+                The model doesn't know about better seeds or farming methods, which can raise yields over
+                time.
+              </li>
+              <li>
+                The warming test raises only the average temperature. Rain, soil moisture and dry air stay the
+                same, which wouldn't happen in real life.
+              </li>
+              <li>Only one type of model was tested here, a random forest.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <div class="w two">
+        <div class="st">
+          <h2>About this project</h2>
+          <p>
+            Sean Pesin first built soybean yield models for a Duke course on machine learning (ENV 514) in
+            fall 2026. Afterward, Sean and Claude worked together on these tougher tests and this page. The
+            course assignment isn't included.
+          </p>
+          <p>
+            <a href="https://github.com/pesinsean/soybean-yield-test">Code and results on GitHub</a><br /><a
+              href="https://claude.ai/artifact/MwC8mziKsFpnYRso3mtHgP"
+              >Sean's energy portfolio</a
+            >
+          </p>
+        </div>
+        <div class="st">
+          <h2>Data and method</h2>
+          <ul>
+            <li>
+              4,716 county records with yield, soil moisture, rain, temperature, air dryness and fertilizer
+              use. The file came with the course and doesn't name its source, so it isn't shared here.
+            </li>
+            <li>The model is a random forest with 300 trees. The random test is an average of 10 runs.</li>
+            <li>
+              A miss is the average gap between the predicted and real yield, as a share of the real yield.
+            </li>
+          </ul>
+        </div>
+      </div>
+    </footer>
+    <script src="results.js"></script>
+    <script>
+      {
+        const $ = (i) => document.getElementById(i),
+          R = RESULTS;
+        let s = { y: 2012, t: 0 };
+        const set = () => (s.t ? R.next_year : R.new_year),
+          pc = (v) => Math.round(v) + '%';
+        const frame = (e, l, r, t, b) => {
+          const W = e.clientWidth,
+            H = e.clientHeight;
+          e.setAttribute('viewBox', `0 0 ${W} ${H}`);
+          return { W, H, l, r, t, b, w: W - l - r, h: H - t - b };
+        };
+        const bars = (e, items, mx, sel) => {
+          const f = frame(e, 0, 0, 26, 34);
+          if (!f.W) return;
+          let o = `<line x1="0" x2="${f.W}" y1="${f.H - f.b}" y2="${f.H - f.b}" style="stroke:var(--mut)"/>`;
+          const g = f.w / items.length,
+            bw = Math.min(54, g * 0.36);
+          items.forEach((d, i) => {
+            const c = g * (i + 0.5);
+            if (sel && d.key === sel)
+              o += `<rect x="${g * i + 2}" y="0" width="${g - 4}" height="${f.H}" rx="8" style="fill:var(--sel)"/>`;
+            [
+              [d.m, '--model', -1],
+              [d.a, '--avg', 0],
+            ].forEach(([v, k, n]) => {
+              if (v == null) return;
+              const h = (v / mx) * f.h,
+                x = c + n * (bw + 2) + (n ? 0 : 2);
+              o += `<rect x="${x}" y="${f.H - f.b - h}" width="${bw}" height="${h}" rx="3" style="fill:var(${k})"/><text x="${x + bw / 2}" y="${f.H - f.b - h - 7}" text-anchor="middle" style="fill:var(--ink);${f.W < 480 ? 'font-size:13px' : ''}">${Math.round(v)}${f.W < 480 && items.length > 4 ? '' : '%'}</text>`;
+            });
+            if (d.m == null) o += `<text x="${c}" y="${f.H - f.b - 10}" text-anchor="middle">n/a</text>`;
+            o += `<text x="${c}" y="${f.H - 10}" text-anchor="middle" style="fill:var(--ink);${sel && d.key === sel ? 'font-weight:700' : ''}">${d.label}</text>`;
+          });
+          e.innerHTML = o;
+        };
+        const draw = () => {
+          const D = set();
+          bars(
+            $('yr'),
+            R.years.map((y) => ({ key: y, label: y, m: D[y]?.model.miss, a: D[y]?.simple.miss })),
+            36,
+            s.y,
+          );
+          const small = $('tests').clientWidth < 480;
+          bars(
+            $('tests'),
+            [
+              ['mixed', small ? 'Random' : 'Random records'],
+              ['new_county', small ? 'Counties' : 'New counties'],
+              ['new_year', 'New year'],
+            ].map(([k, l]) => {
+              const d = k === 'new_year' ? R[k].all : R[k];
+              return { label: l, m: d.model.miss, a: d.simple.miss };
+            }),
+            20,
+          );
+          const e = $('warm'),
+            f = frame(e, 16, 16, 0, 0);
+          if (f.W) {
+            const X = (v) => f.l + ((v + 1.5) / 5) * f.w,
+              y = 100;
+            let o = `<line x1="${f.l}" x2="${f.W - f.r}" y1="${y}" y2="${y}" style="stroke:var(--line);stroke-width:2"/><line x1="${X(0)}" x2="${X(0)}" y1="54" y2="${y + 18}" style="stroke:var(--mut)"/><text x="${X(0)}" y="${y + 40}" text-anchor="middle">no change</text><text x="${f.l}" y="${y + 40}">loss</text><text x="${f.W - f.r}" y="${y + 40}" text-anchor="end">gain</text>`;
+            const v = Object.entries(R.warming).sort((a, b) => a[1] - b[1]);
+            v.forEach(([k, x], i) => {
+              o += `<circle cx="${X(x)}" cy="${y}" r="9" style="fill:${x < 0 ? 'var(--avg)' : 'var(--model)'};stroke:var(--bg);stroke-width:2"/>`;
+              if (i === 0 || i === v.length - 1)
+                o += `<text x="${X(x)}" y="${y - 22}" text-anchor="${i ? 'end' : 'middle'}" style="fill:var(--ink);font-weight:600">${(x > 0 ? '+' : '−') + Math.abs(x).toFixed(1)}%${f.W < 480 ? '' : ', without ' + k}</text>`;
+            });
+            e.innerHTML = o;
+          }
+        };
+        const show = () => {
+          if (s.t && !R.next_year[s.y]) s.y = 2014;
+          for (const y of R.years) {
+            const b = $('y' + y);
+            b.setAttribute('aria-pressed', y === s.y);
+            b.disabled = !!s.t && !R.next_year[y];
+          }
+          $('t0').setAttribute('aria-pressed', !s.t);
+          $('t1').setAttribute('aria-pressed', !!s.t);
+          const d = set()[s.y],
+            m = Math.round(d.model.miss),
+            a = Math.round(d.simple.miss),
+            b = d.model.bias,
+            why =
+              {
+                2012: ' It was a drought year, with about half the rain of the others.',
+                2016: ' It had the best average yield of the six years.',
+              }[s.y] || '';
+          $('say').textContent =
+            `With ${s.y} hidden, the model missed by ${m}%. The county's average missed by ${a}%.${Math.abs(b) >= 1.5 ? ` Overall, the model guessed ${Math.round(Math.abs(b))}% too ${b > 0 ? 'high' : 'low'}.` : ''}${why}`;
+          draw();
+          try {
+            localStorage.setItem('soy1', JSON.stringify(s));
+          } catch {}
+        };
+        for (const y of R.years) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.id = 'y' + y;
+          b.textContent = y;
+          b.onclick = () => {
+            s.y = y;
+            show();
+          };
+          $('ys').append(b);
+        }
+        $('t0').onclick = () => {
+          s.t = 0;
+          show();
+        };
+        $('t1').onclick = () => {
+          s.t = 1;
+          show();
+        };
+        const go = (d) => {
+            let x = d && typeof d.y === 'number' ? d : null;
+            if (!x)
+              try {
+                x = JSON.parse(localStorage.getItem('soy1'));
+              } catch {}
+            if (x && R.years.includes(x.y)) s = { y: x.y, t: x.t ? 1 : 0 };
+            show();
+          },
+          h = window.claude?.hot;
+        h?.snapshot?.(() => s);
+        h?.ready ? h.ready(go) : go(h?.data);
+        const ro = new ResizeObserver(draw);
+        ro.observe($('yr'));
+      }
+    </script>
+  </body>
+</html>
