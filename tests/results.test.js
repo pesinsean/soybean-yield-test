@@ -35,4 +35,8 @@ t('2016 had the best average yield', () =>
     2016,
   ),
 );
+t('average yields are within 3.5% of the USDA national figures, 2012 to 2016', () => {
+  const usda = { 2012: 40, 2013: 44, 2014: 47.5, 2015: 48, 2016: 52.1 };
+  for (const y in usda) assert.ok(Math.abs(R.new_year[y].yield / usda[y] - 1) < 0.035, y);
+});
 console.log(n + ' checks passed');

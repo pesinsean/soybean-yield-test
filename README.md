@@ -19,6 +19,10 @@ The model also isn't ready to say what warming would do. Six versions, each miss
 
 [![The soybean yield page: model error by hidden year compared with a county average](docs/screenshot.png)](https://pesinsean.github.io/soybean-yield-test/)
 
+## Background
+
+This started as coursework in a Duke course on machine learning (ENV 514) that I took in fall 2026. It's a solo project, published in December 2026. The course assignment isn't included.
+
 ## What's here
 
 | File | What it does |
@@ -41,6 +45,26 @@ The versions in `requirements.txt` are pinned and need Python 3.12 or newer. The
 
 CI also checks the JavaScript with ESLint. To do the same, run `npm ci` and then `npm run lint`.
 
+## Method
+
+1. Train a random forest to predict a county's yield from weather, soil moisture and fertilizer use.
+2. Test it four ways: on random records, on counties it hasn't seen, on a year it hasn't seen, and as a real forecast that uses only earlier years.
+3. Compare each result with a simple average, so the model has to earn its place.
+
+## Check against published numbers
+
+The data file doesn't name its source, so I compared its average yield with USDA's national figures, in bushels per acre:
+
+| Year | This data | USDA | Difference |
+|---|---|---|---|
+| 2012 | 38.7 | 40.0 | -3.3% |
+| 2013 | 43.7 | 44.0 | -0.6% |
+| 2014 | 47.4 | 47.5 | -0.1% |
+| 2015 | 49.1 | 48.0 | +2.3% |
+| 2016 | 53.8 | 52.1 | +3.3% |
+
+They're close, and they'd differ a little anyway: this is a plain average across counties in 12 states, and USDA's covers the whole country and counts bigger growers more. The USDA figures are as printed in January 2017. I didn't check 2017.
+
 ## About the data
 
 The model used 4,716 yearly records from 907 counties, 2012 to 2017. The file came with a course and doesn't name its source, so it isn't included here. To run `evaluate.py` on your own data, make a CSV with the columns listed at the top of that file.
@@ -52,7 +76,11 @@ The model used 4,716 yearly records from 907 counties, 2012 to 2017. The file ca
 - The warming test raises only the average temperature, not rain, soil moisture or air dryness.
 - Only a random forest was tested here.
 
-This started in a Duke course on machine learning (ENV 514) in fall 2026. Sean Pesin and Claude built it together. The course assignment isn't included.
+## Source for the check
+
+USDA National Agricultural Statistics Service, U.S. soybean yield, 2012 to 2016, https://mssoy.org/sites/default/files/documents/soy-yield-national-nass-2012-2016.pdf
+
+Built with Claude.
 
 ## License
 
